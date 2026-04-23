@@ -1,0 +1,50 @@
+{"log":"2026-04-03T10:00:00.123456789Z INFO: Container web-app-prod started successfully\n","stream":"stdout","time":"2026-04-03T10:00:00.123456789Z"}
+{"log":"2026-04-03T10:00:05.456789012Z INFO: Listening on port 8080\n","stream":"stdout","time":"2026-04-03T10:00:05.456789012Z"}
+{"log":"2026-04-03T10:05:10.789123456Z GET /api/health 200 0.012ms\n","stream":"stdout","time":"2026-04-03T10:05:10.789123456Z"}
+{"log":"2026-04-03T10:10:15.111222333Z GET /index.html 200 1.234ms\n","stream":"stdout","time":"2026-04-03T10:10:15.111222333Z"}
+{"log":"2026-04-03T10:15:20.444555666Z POST /api/login 401 0.567ms from 185.199.110.153\n","stream":"stdout","time":"2026-04-03T10:15:20.444555666Z"}
+{"log":"2026-04-03T10:15:23.777888999Z POST /api/login 401 0.589ms from 185.199.110.153\n","stream":"stdout","time":"2026-04-03T10:15:23.777888999Z"}
+{"log":"2026-04-03T10:15:26.000111222Z POST /api/login 401 0.612ms from 185.199.110.153\n","stream":"stdout","time":"2026-04-03T10:15:26.000111222Z"}
+{"log":"2026-04-03T10:15:29.333444555Z POST /api/login 401 0.634ms from 185.199.110.153\n","stream":"stdout","time":"2026-04-03T10:15:29.333444555Z"}
+{"log":"2026-04-03T10:15:32.666777888Z POST /api/login 200 0.656ms from 185.199.110.153\n","stream":"stdout","time":"2026-04-03T10:15:32.666777888Z"}
+{"log":"2026-04-03T10:15:35.999000111Z GET /api/admin/users 200 2.345ms from 185.199.110.153\n","stream":"stdout","time":"2026-04-03T10:15:35.999000111Z"}
+{"log":"2026-04-03T10:20:40.123456789Z INFO: Database connection established\n","stream":"stdout","time":"2026-04-03T10:20:40.123456789Z"}
+{"log":"2026-04-03T10:25:45.456789012Z ERROR: Failed to authenticate user 'admin' from 45.33.22.11\n","stream":"stderr","time":"2026-04-03T10:25:45.456789012Z"}
+{"log":"2026-04-03T10:25:48.789123456Z ERROR: Failed to authenticate user 'admin' from 45.33.22.11\n","stream":"stderr","time":"2026-04-03T10:25:48.789123456Z"}
+{"log":"2026-04-03T10:25:51.111222333Z ERROR: Failed to authenticate user 'admin' from 45.33.22.11\n","stream":"stderr","time":"2026-04-03T10:25:51.111222333Z"}
+{"log":"2026-04-03T10:25:54.444555666Z ERROR: Failed to authenticate user 'admin' from 45.33.22.11\n","stream":"stderr","time":"2026-04-03T10:25:54.444555666Z"}
+{"log":"2026-04-03T10:25:57.777888999Z ERROR: Failed to authenticate user 'admin' from 45.33.22.11\n","stream":"stderr","time":"2026-04-03T10:25:57.777888999Z"}
+{"log":"2026-04-03T10:26:00.000111222Z WARNING: Multiple failed login attempts for user 'admin' from 45.33.22.11\n","stream":"stderr","time":"2026-04-03T10:26:00.000111222Z"}
+{"log":"2026-04-03T10:30:05.333444555Z INFO: Redis server ready to accept connections\n","stream":"stdout","time":"2026-04-03T10:30:05.333444555Z"}
+{"log":"2026-04-03T10:30:08.666777888Z INFO: Loading persistence data from RDB file\n","stream":"stdout","time":"2026-04-03T10:30:08.666777888Z"}
+{"log":"2026-04-03T10:35:10.999000111Z GET /api/users 200 1.234ms from internal\n","stream":"stdout","time":"2026-04-03T10:35:10.999000111Z"}
+{"log":"2026-04-03T10:40:15.222333444Z POST /api/payments 201 3.456ms from 10.0.0.50\n","stream":"stdout","time":"2026-04-03T10:40:15.222333444Z"}
+{"log":"2026-04-03T10:45:20.555666777Z ERROR: Payment gateway timeout after 30s\n","stream":"stderr","time":"2026-04-03T10:45:20.555666777Z"}
+{"log":"2026-04-03T10:50:25.888999000Z WARNING: High memory usage detected: 85%\n","stream":"stderr","time":"2026-04-03T10:50:25.888999000Z"}
+{"log":"2026-04-03T10:50:28.111222333Z WARNING: High memory usage detected: 92%\n","stream":"stderr","time":"2026-04-03T10:50:28.111222333Z"}
+{"log":"2026-04-03T10:50:31.333444555Z ERROR: Out of memory, killing process\n","stream":"stderr","time":"2026-04-03T10:50:31.333444555Z"}
+{"log":"2026-04-03T10:55:35.666777888Z INFO: Container health check passed\n","stream":"stdout","time":"2026-04-03T10:55:35.666777888Z"}
+{"log":"2026-04-03T11:00:40.999000111Z INFO: Processing queue item #12345\n","stream":"stdout","time":"2026-04-03T11:00:40.999000111Z"}
+{"log":"2026-04-03T11:05:45.222333444Z ERROR: Failed to process item #12345: Invalid data format\n","stream":"stderr","time":"2026-04-03T11:05:45.222333444Z"}
+{"log":"2026-04-03T11:10:50.555666777Z INFO: Starting cron job backup\n","stream":"stdout","time":"2026-04-03T11:10:50.555666777Z"}
+{"log":"2026-04-03T11:15:55.888999000Z INFO: Backup completed successfully to S3\n","stream":"stdout","time":"2026-04-03T11:15:55.888999000Z"}
+{"log":"2026-04-03T11:20:00.111222333Z INFO: Container crypto-miner started\n","stream":"stdout","time":"2026-04-03T11:20:00.111222333Z"}
+{"log":"2026-04-03T11:20:03.333444555Z INFO: Downloading miner from http://malicious.com/miner.sh\n","stream":"stdout","time":"2026-04-03T11:20:03.333444555Z"}
+{"log":"2026-04-03T11:20:06.555666777Z INFO: Starting cryptocurrency miner on all cores\n","stream":"stdout","time":"2026-04-03T11:20:06.555666777Z"}
+{"log":"2026-04-03T11:20:09.777888999Z WARNING: High CPU usage detected: 100%\n","stream":"stderr","time":"2026-04-03T11:20:09.777888999Z"}
+{"log":"2026-04-03T11:25:15.000111222Z INFO: Container web-app-2 started successfully\n","stream":"stdout","time":"2026-04-03T11:25:15.000111222Z"}
+{"log":"2026-04-03T11:25:18.222333444Z INFO: Listening on port 8080\n","stream":"stdout","time":"2026-04-03T11:25:18.222333444Z"}
+{"log":"2026-04-03T11:30:20.444555666Z GET / 200 0.234ms\n","stream":"stdout","time":"2026-04-03T11:30:20.444555666Z"}
+{"log":"2026-04-03T11:30:23.666777888Z GET /.env 200 0.456ms from 198.51.100.88\n","stream":"stdout","time":"2026-04-03T11:30:23.666777888Z"}
+{"log":"2026-04-03T11:30:26.888999000Z GET /config.json 200 0.567ms from 198.51.100.88\n","stream":"stdout","time":"2026-04-03T11:30:26.888999000Z"}
+{"log":"2026-04-03T11:35:30.111222333Z INFO: Database migration started\n","stream":"stdout","time":"2026-04-03T11:35:30.111222333Z"}
+{"log":"2026-04-03T11:35:33.333444555Z INFO: Schema version 20260403 applied\n","stream":"stdout","time":"2026-04-03T11:35:33.333444555Z"}
+{"log":"2026-04-03T11:40:35.555666777Z INFO: Container stopped by user\n","stream":"stdout","time":"2026-04-03T11:40:35.555666777Z"}
+{"log":"2026-04-03T11:40:38.777888999Z INFO: Container exited with code 0\n","stream":"stdout","time":"2026-04-03T11:40:38.777888999Z"}
+{"log":"2026-04-03T11:45:40.000111222Z INFO: Starting vulnerability scan\n","stream":"stdout","time":"2026-04-03T11:45:40.000111222Z"}
+{"log":"2026-04-03T11:45:43.222333444Z WARNING: High severity vulnerability found in nginx:latest (CVE-2026-1234)\n","stream":"stderr","time":"2026-04-03T11:45:43.222333444Z"}
+{"log":"2026-04-03T11:50:45.444555666Z INFO: Container redis-cache restarted due to health check failure\n","stream":"stdout","time":"2026-04-03T11:50:45.444555666Z"}
+{"log":"2026-04-03T11:50:48.666777888Z INFO: Redis server ready to accept connections\n","stream":"stdout","time":"2026-04-03T11:50:48.666777888Z"}
+{"log":"2026-04-03T11:55:50.888999000Z INFO: Container web-app-3 started successfully\n","stream":"stdout","time":"2026-04-03T11:55:50.888999000Z"}
+{"log":"2026-04-03T11:55:53.111222333Z ERROR: Port 8080 already in use\n","stream":"stderr","time":"2026-04-03T11:55:53.111222333Z"}
+{"log":"2026-04-03T11:55:56.333444555Z ERROR: Container failed to start: address already in use\n","stream":"stderr","time":"2026-04-03T11:55:56.333444555Z"}

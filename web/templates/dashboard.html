@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VellumIR | Dashboard - {{ case.case_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav>
+        <div class="logo">VELLUM<span>IR</span></div>
+        <div style="text-align: center;">
+            <div style="font-weight: 800; font-size: 1.1rem;">{{ case.case_name }}</div>
+            <div style="font-size: 0.75rem; opacity: 0.6;">Analyst: {{ case.analyst_name }} | Case ID: {{ case.case_id }}</div>
+        </div>
+        <div style="display: flex; gap: 1rem;">
+            <a href="{{ url_for('query', case_id=case.case_id) }}" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.8rem;">Query Engine</a>
+            <button id="generateReportBtn" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem;">Generate Report</button>
+            <button id="closeCaseBtn" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.8rem;">Close Case</button>
+        </div>
+    </nav>
+
+    <div class="container animate-fade">
+        
+        <!-- File Drop Zone & Progress (Visible if no events) -->
+        <div id="dropZoneContainer" style="display: none; margin-bottom: 2rem;">
+            <div class="drop-zone" id="dropZone">
+                <h3 style="margin-bottom: 0.5rem;">Ingest Forensic Evidence</h3>
+                <p style="opacity: 0.6; margin-bottom: 1.5rem;">Drop multiple log files here (evtx, auth.log, access.log, firewall, cloud json, dns, docker)</p>
+                <input type="file" id="fileInput" multiple style="display: none;">
+                <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+            </div>
+            
+            <div id="processProgress" style="display: none;" class="glass progress-container">
+                <h3 id="progressStatusText">Starting ingestion...</h3>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressBarFill"></div>
+                </div>
+                <div id="progressStats" style="font-size: 0.8rem; opacity: 0.7;"></div>
+            </div>
+        </div>
+
+        <div id="dashboardContent">
+            <!-- Summary Stats -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div class="stat-card">
+                    <div style="font-size: 0.85rem; opacity: 0.7; margin-bottom: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">TOTAL EVENTS</div>
+                    <div id="totalEventsCount" style="font-size: 2.5rem; font-weight: 800; color: var(--primary); text-shadow: 0 0 15px rgba(0, 210, 255, 0.6);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 0.85rem; opacity: 0.7; margin-bottom: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">ALERTS FIRED</div>
+                    <div id="totalAlertsCount" style="font-size: 2.5rem; font-weight: 800; color: var(--error); text-shadow: 0 0 15px rgba(255, 82, 82, 0.6);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 0.85rem; opacity: 0.7; margin-bottom: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">KILL-CHAIN STAGES</div>
+                    <div id="totalStagesCount" style="font-size: 2.5rem; font-weight: 800; color: var(--warning); text-shadow: 0 0 15px rgba(255, 214, 0, 0.6);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 0.85rem; opacity: 0.7; margin-bottom: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">CASE STATUS</div>
+                    <div id="caseStatusBadge" style="font-size: 2.5rem; font-weight: 800; color: var(--success); text-shadow: 0 0 15px rgba(0, 230, 118, 0.6);">{{ case.status.upper() }}</div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Panel 1: Event Timeline -->
+                <div class="panel glass">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Investigation Timeline</span>
+                        <select class="chart-filter" data-chart="timeline" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="15m">15m</option>
+                            <option value="30m">30m</option>
+                            <option value="1h" selected>1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="timelineChart"></canvas></div>
+                </div>
+
+                <!-- Panel 2: Top Sources -->
+                <div class="panel glass">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Top Source IPs</span>
+                        <select class="chart-filter" data-chart="topIps" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="topIpsChart"></canvas></div>
+                </div>
+
+                <!-- Panel 3: Severity Pie -->
+                <div class="panel glass" style="grid-column: span 4;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Severity Breakdown</span>
+                        <select class="chart-filter" data-chart="severity" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="severityChart"></canvas></div>
+                </div>
+
+                <!-- Panel 4: Source Dist -->
+                <div class="panel glass" style="grid-column: span 4;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Log Source Distribution</span>
+                        <select class="chart-filter" data-chart="source" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="sourceChart"></canvas></div>
+                </div>
+
+                <!-- Panel 5: IOCs -->
+                <div class="panel glass" style="grid-column: span 4;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Critical Indicators (IOCs)</span>
+                        <select class="chart-filter" data-chart="iocs" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div id="iocListView" style="height: 280px; overflow-y: auto; padding: 0.5rem;"></div>
+                </div>
+
+                <!-- Panel 6: Top Targeted Users -->
+                <div class="panel glass" style="grid-column: span 4;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Top Targeted Users</span>
+                        <select class="chart-filter" data-chart="topUsers" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="topUsersChart"></canvas></div>
+                </div>
+
+                <!-- Panel 7: Top Attacked Systems -->
+                <div class="panel glass" style="grid-column: span 4;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Top Attacked Systems</span>
+                        <select class="chart-filter" data-chart="topSystems" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="topSystemsChart"></canvas></div>
+                </div>
+
+                <!-- Panel 8: Login Success Rate -->
+                <div class="panel glass" style="grid-column: span 4;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Login Attempts Analysis</span>
+                        <select class="chart-filter" data-chart="loginRatio" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="loginRatioChart"></canvas></div>
+                </div>
+
+                <!-- Panel 9: MITRE ATT&CK Techniques -->
+                <div class="panel glass" style="grid-column: span 6;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>MITRE ATT&CK Technique Distribution</span>
+                        <select class="chart-filter" data-chart="mitreTech" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="mitreTechChart"></canvas></div>
+                </div>
+
+                <!-- Panel 10: Geographic Heatmap -->
+                <div class="panel glass" style="grid-column: span 6;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Attacker Geographic Distribution</span>
+                        <select class="chart-filter" data-chart="geoHeatmap" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="geoHeatmapChart"></canvas></div>
+                </div>
+
+                <!-- Panel 11: Top Commands -->
+                <div class="panel glass" style="grid-column: span 12;">
+                    <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Top Executed Commands (Sudo/PowerShell)</span>
+                        <select class="chart-filter" data-chart="topCommands" style="padding: 0.3rem 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: white; font-size: 0.75rem; max-width: 70px; min-width: 60px;">
+                            <option value="all">All</option>
+                            <option value="1h">1h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="24h" selected>24h</option>
+                        </select>
+                    </div>
+                    <div style="height: 280px;"><canvas id="topCommandsChart"></canvas></div>
+                </div>
+
+                <!-- Panel 12: Attack Chain -->
+                <div class="panel glass" style="grid-column: span 12;">
+                    <div class="panel-title">Attacker Session Correlation & Kill-Chain Stages</div>
+                    <div id="attackChainView" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; max-height: 400px; overflow-y: auto; padding: 0.5rem;"></div>
+                </div>
+
+                <!-- Panel 13: Alerts Table -->
+                <div class="panel glass panel-full">
+                    <div class="panel-title">Investigation Alerts & Rule Matches</div>
+                    <div class="table-container" style="max-height: 500px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Severity</th>
+                                    <th>Rule Name</th>
+                                    <th>MITRE</th>
+                                    <th>Source IP</th>
+                                    <th>Detection Description</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alertsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Uploaded Files Card -->
+                <div class="panel glass panel-full" style="background: rgba(0, 210, 255, 0.08); border: 1px solid rgba(0, 210, 255, 0.3); min-height: auto;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="font-size: 1.5rem;">📤</div>
+                        <div style="flex: 1;">
+                            <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">Uploaded Evidence Files</div>
+                            <div id="uploadedFilesList" style="font-size: 0.75rem; opacity: 0.8; line-height: 1.6;">
+                                <span style="opacity: 0.5;">Loading files...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Storage Information Banner -->
+                <div class="panel glass panel-full" style="background: rgba(0, 150, 255, 0.08); border: 1px solid rgba(0, 210, 255, 0.3); min-height: auto;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="font-size: 1.5rem;">📁</div>
+                        <div style="flex: 1;">
+                            <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem;">Case Storage Locations</div>
+                            <div style="font-size: 0.75rem; opacity: 0.8; line-height: 1.5;">
+                                <strong>Database:</strong> <code style="background: rgba(0,0,0,0.3); padding: 0.2rem 0.4rem; border-radius: 3px;">logsentinel/vellumir.db</code> (Case info, events, alerts) | 
+                                <strong>Uploaded Files:</strong> <code style="background: rgba(0,0,0,0.3); padding: 0.2rem 0.4rem; border-radius: 3px;">logsentinel/tmp/[job_id]/</code> | 
+                                <strong>Reports:</strong> <code style="background: rgba(0,0,0,0.3); padding: 0.2rem 0.4rem; border-radius: 3px;">logsentinel/reports/output/[case_id]/</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Report Links -->
+    <div id="reportModal" class="glass" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); z-index:1000; padding:2rem; width:400px; text-align:center;">
+        <h3 style="margin-bottom: 1.5rem;">Forensic Reports Generated</h3>
+        <div style="display:grid; gap:1rem;">
+            <a id="htmlReportLink" href="#" target="_blank" class="btn btn-outline" style="justify-content:center;">Download HTML Report</a>
+            <a id="pdfReportLink" href="#" target="_blank" class="btn btn-primary" style="justify-content:center;">Download PDF Report</a>
+            <button onclick="document.getElementById('reportModal').style.display='none'" class="btn" style="opacity:0.6; margin-top:1rem; justify-content:center;">Close</button>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+    <script>
+        const caseId = "{{ case.case_id }}";
+        
+        // Load uploaded files
+        function loadUploadedFiles() {
+            fetch(`/api/dashboard/${caseId}/files`)
+                .then(res => res.json())
+                .then(data => {
+                    const filesList = document.getElementById('uploadedFilesList');
+                    if (data.files && data.files.length > 0) {
+                        const fileItems = data.files.map(f => {
+                            const size = (f.file_size / 1024).toFixed(2);
+                            const format = f.log_format || 'unknown';
+                            const date = new Date(f.ingested_at).toLocaleString();
+                            return `<div style="margin-bottom: 0.5rem;"><strong>${f.filename}</strong> (${format}) - ${size} KB - Ingested: ${date}</div>`;
+                        }).join('');
+                        filesList.innerHTML = fileItems;
+                    } else {
+                        filesList.innerHTML = '<span style="opacity: 0.5;">No files uploaded yet</span>';
+                    }
+                })
+                .catch(err => {
+                    console.error('Error loading files:', err);
+                    document.getElementById('uploadedFilesList').innerHTML = '<span style="opacity: 0.5;">Error loading files</span>';
+                });
+        }
+        
+        // Wait for Chart.js to load before initializing dashboard
+        function waitForChartJS(callback, attempts = 0) {
+            if (typeof Chart !== 'undefined') {
+                callback();
+            } else if (attempts < 50) {
+                setTimeout(() => waitForChartJS(callback, attempts + 1), 100);
+            } else {
+                console.error('Chart.js failed to load');
+            }
+        }
+        
+        // Initial check for data
+        waitForChartJS(() => {
+            console.log('Fetching dashboard data for case:', caseId);
+            fetch(`/api/dashboard/${caseId}?time_range=all`)
+                .then(res => {
+                    console.log('Dashboard API response status:', res.status);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return res.json();
+                })
+                .then(data => {
+                    console.log('Dashboard API response data:', data);
+                    if (!data || !data.stats) {
+                        console.error('Invalid API response - no stats:', data);
+                        document.getElementById('dropZoneContainer').style.display = 'block';
+                        document.getElementById('dashboardContent').style.opacity = '0.3';
+                        return;
+                    }
+                    console.log('Total events:', data.stats.total_events);
+                    if (!data.stats || data.stats.total_events === undefined) {
+                        console.error('Invalid API response - missing stats:', data);
+                        document.getElementById('dropZoneContainer').style.display = 'block';
+                        document.getElementById('dashboardContent').style.opacity = '0.3';
+                        return;
+                    }
+                    if (data.stats.total_events === 0) {
+                        console.log('No events found, showing upload zone');
+                        document.getElementById('dropZoneContainer').style.display = 'block';
+                        document.getElementById('dashboardContent').style.opacity = '0.3';
+                    } else {
+                        console.log('Events found:', data.stats.total_events, '- initializing charts');
+                        document.getElementById('dropZoneContainer').style.display = 'none';
+                        document.getElementById('dashboardContent').style.opacity = '1';
+                        try {
+                            initCharts(caseId, data);
+                            loadUploadedFiles();
+                        } catch(e) {
+                            console.error('Error in initCharts:', e);
+                            console.error('Stack trace:', e.stack);
+                            // Force update counters even if charts fail
+                            document.getElementById('totalEventsCount').innerText = data.stats.total_events;
+                            document.getElementById('totalAlertsCount').innerText = data.stats.total_alerts;
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error('Dashboard init error:', err);
+                    document.getElementById('dropZoneContainer').style.display = 'block';
+                    document.getElementById('dashboardContent').style.opacity = '0.3';
+                });
+        });
+
+        // File upload handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('active'); });
+        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('active'); });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('active');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            console.log('File input changed, files:', fileInput.files);
+            if (fileInput.files && fileInput.files.length > 0) {
+                handleFiles(fileInput.files);
+            } else {
+                console.error('No files selected from input');
+            }
+        });
+
+        function handleFiles(files) {
+            console.log('handleFiles called with', files.length, 'files');
+            
+            if (!files || files.length === 0) {
+                alert('No files selected');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('case_id', caseId);
+            console.log('Case ID:', caseId);
+            
+            let totalSize = 0;
+            for (let i = 0; i < files.length; i++) {
+                console.log('Adding file:', files[i].name, 'Size:', files[i].size);
+                formData.append('logs', files[i]);
+                totalSize += files[i].size;
+            }
+
+            document.getElementById('dropZone').style.display = 'none';
+            document.getElementById('processProgress').style.display = 'block';
+            
+            const progressFill = document.getElementById('progressBarFill');
+            const statusText = document.getElementById('progressStatusText');
+            const progressStats = document.getElementById('progressStats');
+
+            // Show upload progress
+            statusText.innerText = 'Uploading files...';
+            progressStats.innerHTML = `Uploading ${files.length} file(s) (${(totalSize / 1024 / 1024).toFixed(2)} MB)`;
+
+            console.log('Sending upload request...');
+            
+            // Use XMLHttpRequest to track upload progress
+            const xhr = new XMLHttpRequest();
+            
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    progressFill.style.width = Math.min(percentComplete, 95) + '%';
+                    statusText.innerText = `Uploading files... ${Math.round(percentComplete)}%`;
+                }
+            });
+            
+            xhr.addEventListener('load', () => {
+                if (xhr.status === 200) {
+                    try {
+                        const data = JSON.parse(xhr.responseText);
+                        console.log('Upload successful, job_id:', data.job_id);
+                        progressFill.style.width = '100%';
+                        statusText.innerText = 'Upload complete, starting processing...';
+                        startProgressStream(data.job_id, caseId);
+                    } catch (err) {
+                        console.error('Parse error:', err);
+                        alert('Upload failed: Invalid server response');
+                        document.getElementById('dropZone').style.display = 'block';
+                        document.getElementById('processProgress').style.display = 'none';
+                    }
+                } else {
+                    console.error('Upload error, status:', xhr.status);
+                    alert('Upload failed: Server returned ' + xhr.status);
+                    document.getElementById('dropZone').style.display = 'block';
+                    document.getElementById('processProgress').style.display = 'none';
+                }
+            });
+            
+            xhr.addEventListener('error', () => {
+                console.error('Upload error: Network error');
+                alert('Upload failed: Network error');
+                document.getElementById('dropZone').style.display = 'block';
+                document.getElementById('processProgress').style.display = 'none';
+            });
+            
+            xhr.open('POST', '/api/logs/upload');
+            xhr.send(formData);
+        }
+
+        // Report Generation
+        document.getElementById('generateReportBtn').addEventListener('click', function() {
+            this.innerText = 'Generating...';
+            this.disabled = true;
+            
+            const formData = new FormData();
+            formData.append('case_id', caseId);
+            
+            fetch('/api/report/generate', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                this.innerText = 'Generate Report';
+                this.disabled = false;
+                
+                // Set download links with proper filenames
+                const caseName = "{{ case.case_name }}".replace(/[^a-z0-9]/gi, '_');
+                const timestamp = new Date().toISOString().split('T')[0];
+                
+                const htmlLink = document.getElementById('htmlReportLink');
+                htmlLink.href = data.html_url;
+                htmlLink.download = `${caseName}_Report_${timestamp}.html`;
+                
+                const pdfLink = document.getElementById('pdfReportLink');
+                pdfLink.href = data.pdf_url;
+                pdfLink.download = `${caseName}_Report_${timestamp}.pdf`;
+                
+                document.getElementById('reportModal').style.display = 'block';
+            })
+            .catch(err => {
+                this.innerText = 'Generate Report';
+                this.disabled = false;
+                alert('Error generating report: ' + err);
+            });
+        });
+
+        // Close Case
+        document.getElementById('closeCaseBtn').addEventListener('click', function() {
+            if (confirm('Are you sure you want to close this case? All analyst sessions will be cleared.')) {
+                const formData = new FormData();
+                formData.append('case_id', caseId);
+                fetch('/api/case/close', { method: 'POST', body: formData })
+                .then(() => window.location.href = '/');
+            }
+        });
+    </script>
+</body>
+</html>

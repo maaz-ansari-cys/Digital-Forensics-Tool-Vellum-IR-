@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Vellum`IR | Welcome</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            height: 100vh;
+        }
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        #bg-canvas::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, 
+                rgba(100, 150, 255, 0.15) 0%, 
+                rgba(200, 220, 255, 0.08) 40%, 
+                rgba(0, 0, 0, 0.3) 100%);
+            pointer-events: none;
+        }
+        nav {
+            padding: 0.5rem 2rem !important;
+            height: auto !important;
+            min-height: auto !important;
+        }
+        nav .logo {
+            font-size: 1.2rem !important;
+        }
+        nav span {
+            font-size: 0.7rem !important;
+        }
+        .container {
+            padding: 1rem 2rem !important;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .hero-text-wrapper {
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1rem 2rem;
+            display: inline-block;
+            border: 1px solid rgba(15, 83, 228, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+        .hero-text-wrapper h1 {
+            color: #ffffff !important;
+            text-shadow: 0 0 20px rgba(100, 200, 255, 0.5);
+            font-size: 1.8rem !important;
+            margin-bottom: 0.5rem !important;
+        }
+        .hero-text-wrapper p {
+            color: rgba(255, 255, 255, 0.9) !important;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+            font-size: 0.95rem !important;
+            margin: 0 !important;
+        }
+        .compact-grid {
+            display: grid;
+            grid-template-columns: 420px 420px;
+            gap: 1.5rem;
+            max-width: 900px;
+            margin: 0 auto;
+            justify-content: center;
+        }
+        .compact-card {
+            padding: 1.2rem !important;
+            background: rgba(10, 10, 15, 0.85) !important;
+            backdrop-filter: blur(15px) !important;
+            border: 1px solid rgba(100, 150, 255, 0.4) !important;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6) !important;
+            display: flex;
+            flex-direction: column;
+        }
+        .compact-card h2 {
+            font-size: 1rem !important;
+            margin-bottom: 0.7rem !important;
+            margin-top: 0 !important;
+            color: #ffffff !important;
+        }
+        .compact-card .form-group {
+            margin-bottom: 0.5rem !important;
+        }
+        .compact-card .form-group label {
+            font-size: 0.8rem;
+            margin-bottom: 0.25rem;
+            color: #6eb5ff !important;
+            font-weight: 500;
+        }
+        .compact-card input,
+        .compact-card textarea {
+            padding: 0.45rem !important;
+            font-size: 0.8rem !important;
+            background: rgba(20, 25, 35, 0.7) !important;
+            border: 1px solid rgba(100, 150, 255, 0.3) !important;
+            color: #ffffff !important;
+        }
+        .compact-card input::placeholder,
+        .compact-card textarea::placeholder {
+            color: rgba(255, 255, 255, 0.4) !important;
+        }
+        .compact-card textarea {
+            min-height: 45px !important;
+        }
+        .compact-card button {
+            padding: 0.55rem 1rem !important;
+            font-size: 0.85rem !important;
+            margin-top: 0.4rem;
+        }
+        .compact-card a.glass {
+            padding: 0.65rem !important;
+            margin-bottom: 0.6rem !important;
+            background: rgba(20, 25, 35, 0.6) !important;
+            border: 1px solid rgba(100, 150, 255, 0.2) !important;
+            transition: all 0.2s ease;
+        }
+        .compact-card a.glass:last-child {
+            margin-bottom: 0 !important;
+        }
+        .compact-card a.glass:hover {
+            background: rgba(30, 40, 55, 0.8) !important;
+            border-color: rgba(100, 150, 255, 0.5) !important;
+        }
+        .compact-card a.glass strong {
+            font-size: 0.85rem !important;
+        }
+        .compact-card a.glass div {
+            font-size: 0.7rem !important;
+        }
+        .recent-cases-scroll {
+            max-height: 240px;
+            overflow-y: auto;
+            min-height: 240px;
+        }
+        .no-cases-message {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 240px;
+            text-align: center;
+            padding: 2rem;
+            opacity: 0.5;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <nav>
+        <div class="logo">VELLUM<span>IR</span></div>
+        <div>
+            <span style="opacity: 0.6; font-size: 0.8rem;">Digital Forensics & Incident Response v1.0</span>
+        </div>
+    </nav>
+
+    <div class="container animate-fade">
+        <div style="text-align: center; margin-bottom: 1.5rem;">
+            <div class="hero-text-wrapper">
+                <h1>Forensic Log Intelligence</h1>
+                <p style="max-width: 700px; margin: 0 auto;">
+                    Deep Logs | Smart Correlation | Court-Ready Reports
+                </p>
+            </div>
+        </div>
+
+        <div class="compact-grid">
+            <!-- Create New Case -->
+            <div class="glass compact-card">
+                <h2>Start New Investigation</h2>
+                <form id="createCaseForm">
+                    <div class="form-group">
+                        <label>Case Name</label>
+                        <input type="text" name="case_name" placeholder="e.g. Project Phoenix Incident" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Analyst Name</label>
+                        <input type="text" name="analyst_name" placeholder="Your Name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Brief Description</label>
+                        <textarea name="description" placeholder="Summary of the incident..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                        Initialize Case
+                    </button>
+                </form>
+            </div>
+
+            <!-- Existing Cases -->
+            <div class="glass compact-card">
+                <h2>Recent Investigations</h2>
+                <div class="recent-cases-scroll">
+                    {% if cases %}
+                        {% for case in cases %}
+                        <a href="{{ url_for('dashboard', case_id=case.case_id) }}" class="glass" style="display: block; border: 1px solid rgba(255,255,255,0.05);">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <strong>{{ case.case_name }}</strong>
+                                <span class="badge {{ 'badge-info' if case.status == 'open' else 'badge-low' }}">{{ case.status.upper() }}</span>
+                            </div>
+                            <div style="opacity: 0.6; margin-top: 0.3rem;">
+                                Analyst: {{ case.analyst_name }} | {{ case.created_at[:10] }}
+                            </div>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-cases-message">
+                            <div>
+                                <div style="font-size: 2rem; margin-bottom: 0.5rem; opacity: 0.3;">📁</div>
+                                <div>No existing cases found.</div>
+                                <div style="font-size: 0.75rem; margin-top: 0.3rem;">Create your first investigation to get started.</div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        const canvas = document.getElementById('bg-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f0f0f);
+        scene.fog = new THREE.FogExp2(0x111111, 0.018);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
+        camera.position.set(0, 8, 45);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        renderer.toneMappingExposure = 1.8;
+
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 3.5, 0.9, 0.02);
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+
+        const coreGroup = new THREE.Group();
+        scene.add(coreGroup);
+
+        const neonMat = new THREE.LineBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.95 });
+        const ghostMat = new THREE.LineBasicMaterial({ color: 0x4ddbff, transparent: true, opacity: 0.35 });
+        const accentMat = new THREE.LineBasicMaterial({ color: 0x6eb5ff, transparent: true, opacity: 0.75 });
+        const dimMat = new THREE.LineBasicMaterial({ color: 0x3a9fff, transparent: true, opacity: 0.55 });
+
+        function addWireBox(w, h, d, x, y, z, material, rx = 0, ry = 0, rz = 0) {
+            const geometry = new THREE.BoxGeometry(w, h, d);
+            const edges = new THREE.EdgesGeometry(geometry);
+            const wire = new THREE.LineSegments(edges, material);
+            wire.position.set(x, y, z);
+            wire.rotation.set(rx, ry, rz);
+            coreGroup.add(wire);
+            return wire;
+        }
+
+        const mainPillarW = 5.4, mainPillarH = 27, mainPillarD = 5.4;
+        addWireBox(mainPillarW, mainPillarH, mainPillarD, 0, 0, 0, neonMat);
+        addWireBox(mainPillarW + 1.1, mainPillarH - 2, mainPillarD + 1.1, 0, 0.4, 0, ghostMat);
+
+        for (let i = -11; i <= 11; i += 3.8) {
+            if (Math.abs(i) < 1.5) continue;
+            const mat = (i % 8 === 0) ? accentMat : dimMat;
+            addWireBox(1.1, 1.1, 1.1, 0, i, 3.6, mat);
+            addWireBox(1.1, 1.1, 1.1, 0, i, -3.6, mat);
+            addWireBox(1.1, 1.1, 1.1, 3.6, i, 0, mat);
+            addWireBox(1.1, 1.1, 1.1, -3.6, i, 0, mat);
+        }
+
+        const ringGroup = new THREE.Group();
+        coreGroup.add(ringGroup);
+
+        function createRing(radius, colorHex, opacityVal, tiltX = 0, tiltZ = 0) {
+            const curve = new THREE.EllipseCurve(0, 0, radius, radius, 0, 2 * Math.PI);
+            const points = curve.getPoints(110);
+            const geometry = new THREE.BufferGeometry().setFromPoints(points.map(p => new THREE.Vector3(p.x, 0, p.y)));
+            const ring = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: opacityVal }));
+            ring.rotation.x = tiltX;
+            ring.rotation.z = tiltZ;
+            ringGroup.add(ring);
+            return ring;
+        }
+
+        createRing(12.2, 0x00d2ff, 0.70, 0, 0);
+        createRing(16.8, 0x3a9fff, 0.60, Math.PI / 3.6, 0);
+        createRing(9.8, 0x6eb5ff, 0.65, Math.PI / 2.3, Math.PI / 4.5);
+        createRing(19.5, 0x4ddbff, 0.50, Math.PI / 1.85, Math.PI / 3);
+        createRing(7.4, 0x7ec8ff, 0.68, Math.PI / 4.2, Math.PI / 1.7);
+
+        function addSmallRing(r, yOff, color, opacity, rotX, rotZ) {
+            const curve = new THREE.EllipseCurve(0, 0, r, r);
+            const pts = curve.getPoints(75);
+            const geom = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p.x, 0, p.y)));
+            const ring = new THREE.Line(geom, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+            ring.position.y = yOff;
+            ring.rotation.x = rotX;
+            ring.rotation.z = rotZ;
+            ringGroup.add(ring);
+        }
+
+        addSmallRing(8.9, 7.2, 0x00d2ff, 0.60, Math.PI / 2, 0);
+        addSmallRing(8.9, -6.1, 0x00d2ff, 0.60, Math.PI / 2, Math.PI / 2);
+        addSmallRing(5.4, 1.9, 0x6eb5ff, 0.65, Math.PI / 1.4, 0.6);
+        addSmallRing(5.4, -2.6, 0x6eb5ff, 0.65, Math.PI / 1.4, -0.6);
+
+        const debrisGroup = new THREE.Group();
+        coreGroup.add(debrisGroup);
+        const floatingPieces = [];
+        const debrisMat1 = new THREE.LineBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.60 });
+        const debrisMat2 = new THREE.LineBasicMaterial({ color: 0x3a9fff, transparent: true, opacity: 0.45 });
+        const debrisMat3 = new THREE.LineBasicMaterial({ color: 0x6eb5ff, transparent: true, opacity: 0.52 });
+
+        for (let i = 0; i < 165; i++) {
+            const size = Math.random() * 1.6 + 0.4;
+            let geo;
+            const rand = Math.random();
+            if (rand < 0.5) geo = new THREE.BoxGeometry(size, size * (0.6 + Math.random() * 0.7), size);
+            else if (rand < 0.75) geo = new THREE.TetrahedronGeometry(size * 0.85);
+            else geo = new THREE.IcosahedronGeometry(size * 0.75, 0);
+            const edges = new THREE.EdgesGeometry(geo);
+            const mat = Math.random() > 0.65 ? debrisMat1 : (Math.random() > 0.4 ? debrisMat3 : debrisMat2);
+            const obj = new THREE.LineSegments(edges, mat);
+            const radius = Math.random() * 65 + 20;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            obj.position.set(
+                Math.sin(phi) * Math.cos(theta) * radius,
+                Math.cos(phi) * radius * 0.85 + (Math.random() - 0.5) * 25,
+                Math.sin(phi) * Math.sin(theta) * radius
+            );
+            obj.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+            debrisGroup.add(obj);
+            floatingPieces.push({
+                obj: obj,
+                speed: 0.0018 + Math.random() * 0.0035,
+                axis: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+                originalPos: obj.position.clone(),
+                floatOffset: Math.random() * Math.PI * 2,
+                floatSpeed: 0.25 + Math.random() * 0.45
+            });
+        }
+
+        for (let i = 0; i < 11; i++) {
+            const angle = (i / 11) * Math.PI * 2;
+            const r = 38;
+            const x = Math.cos(angle) * r;
+            const z = Math.sin(angle) * r;
+            const h = 9 + Math.sin(angle * 2.5) * 3.5;
+            const mat = i % 2 === 0 ? accentMat : ghostMat;
+            addWireBox(1.25, h, 1.25, x, -2.5 + h / 2, z, mat);
+        }
+
+        const spiralGroup = new THREE.Group();
+        coreGroup.add(spiralGroup);
+        const seg = 150, turns = 2.7, rSpiral = 13.8;
+        for (let s = 0; s < 3; s++) {
+            const points = [];
+            const offset = (s / 3) * Math.PI * 2;
+            for (let i = 0; i <= seg; i++) {
+                const t = i / seg;
+                const a = t * Math.PI * 2 * turns + offset;
+                const x = Math.cos(a) * rSpiral * (1 - t * 0.28);
+                const z = Math.sin(a) * rSpiral * (1 - t * 0.28);
+                const y = -9 + t * 19;
+                points.push(new THREE.Vector3(x, y, z));
+            }
+            const line = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(points),
+                new THREE.LineBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.45 })
+            );
+            spiralGroup.add(line);
+        }
+
+        const radialGroup = new THREE.Group();
+        coreGroup.add(radialGroup);
+        for (let i = 0; i < 48; i++) {
+            const a = (i / 48) * Math.PI * 2;
+            const dir = new THREE.Vector3(Math.cos(a), Math.sin(a) * 0.4, Math.sin(a));
+            dir.normalize();
+            const len = 11.5 + Math.sin(a * 2) * 2.8;
+            const points = [dir.clone().multiplyScalar(4), dir.clone().multiplyScalar(len)];
+            const line = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(points),
+                new THREE.LineBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.28 })
+            );
+            radialGroup.add(line);
+        }
+
+        const outerGroup = new THREE.Group();
+        scene.add(outerGroup);
+        const outerSize = 52;
+        const outerBox = new THREE.BoxGeometry(outerSize, outerSize, outerSize);
+        const outerEdges = new THREE.EdgesGeometry(outerBox);
+        const outerWire = new THREE.LineSegments(outerEdges, new THREE.LineBasicMaterial({
+            color: 0x5599cc,
+            transparent: true,
+            opacity: 0.07
+        }));
+        outerGroup.add(outerWire);
+
+        const particleCount = 1800;
+        const pGeo = new THREE.BufferGeometry();
+        const pPos = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            const rad = Math.random() * 80 + 20;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            pPos[i*3] = Math.sin(phi) * Math.cos(theta) * rad;
+            pPos[i*3+1] = Math.sin(phi) * Math.sin(theta) * rad * 0.85;
+            pPos[i*3+2] = Math.cos(phi) * rad;
+        }
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
+            color: 0x4ddbff,
+            size: 0.15,
+            transparent: true,
+            opacity: 0.65,
+            blending: THREE.AdditiveBlending
+        }));
+        scene.add(particles);
+
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.009;
+
+            coreGroup.rotation.y = time * 0.11 + Math.sin(time * 0.09) * 0.12;
+            coreGroup.rotation.x = Math.sin(time * 0.13) * 0.035;
+            coreGroup.rotation.z = Math.sin(time * 0.17) * 0.025;
+            ringGroup.rotation.y = time * 0.065;
+            ringGroup.rotation.x = Math.sin(time * 0.19) * 0.055;
+            spiralGroup.rotation.y = -time * 0.085;
+            radialGroup.rotation.z = time * 0.018;
+            outerGroup.rotation.y = time * 0.015;
+
+            floatingPieces.forEach(p => {
+                p.obj.rotateOnWorldAxis(p.axis, p.speed);
+                const bob = Math.sin(time * p.floatSpeed + p.floatOffset) * 0.06;
+                p.obj.position.y = p.originalPos.y + bob;
+            });
+
+            particles.rotation.y = time * 0.004;
+            camera.position.x = Math.sin(time * 0.04) * 2.2;
+            camera.position.y = 8 + Math.sin(time * 0.11) * 1.2;
+            camera.lookAt(0, 0, 0);
+
+            composer.render();
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+
+    <script>
+        document.getElementById('createCaseForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            fetch('/api/case/create', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                window.location.href = `/dashboard/${data.case_id}`;
+            })
+            .catch(err => alert('Error creating case: ' + err));
+        });
+    </script>
+</body>
+</html>

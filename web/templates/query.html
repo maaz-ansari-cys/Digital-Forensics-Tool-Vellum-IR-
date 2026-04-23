@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VellumIR | Query Engine - {{ case.case_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        #bg-canvas::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, 
+                rgba(100, 150, 255, 0.15) 0%, 
+                rgba(200, 220, 255, 0.08) 40%, 
+                rgba(0, 0, 0, 0.3) 100%);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <nav>
+        <div class="logo">VELLUM<span>IR</span></div>
+        <div style="text-align: center;">
+            <div style="font-weight: 800; font-size: 1.1rem;">Query Engine</div>
+            <div style="font-size: 0.75rem; opacity: 0.6;">{{ case.case_name }}</div>
+        </div>
+        <div>
+            <a href="{{ url_for('dashboard', case_id=case.case_id) }}" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.8rem;">Back to Dashboard</a>
+        </div>
+    </nav>
+
+    <div class="container animate-fade">
+        <div class="dashboard-grid">
+            <!-- Filter Panel -->
+            <div class="panel glass" style="grid-column: span 4; height: fit-content; min-height: auto; background: rgba(10, 15, 25, 0.95) !important; backdrop-filter: blur(20px) !important; border: 1px solid rgba(0, 210, 255, 0.4) !important;">
+                <h3 style="margin-bottom: 1rem; color: #fff; font-weight: 600; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);">Analysis Filters</h3>
+                
+                <form id="queryForm">
+                    <!-- Buttons at top -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                        <button type="submit" class="btn btn-primary" style="justify-content: center;">Apply Query</button>
+                        <button type="reset" class="btn btn-outline" style="justify-content: center;" onclick="resetQuery()">Clear Filters</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label style="color: #f0f0f0; font-weight: 500; margin-bottom: 0.5rem; display: block; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Source IP Address</label>
+                        <input type="text" id="filterIp" placeholder="e.g. 192.168.1.5" style="background: rgba(20, 30, 45, 0.9); border: 1px solid rgba(0, 210, 255, 0.3); color: #fff; padding: 0.6rem; border-radius: 4px; width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #f0f0f0; font-weight: 500; margin-bottom: 0.5rem; display: block; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Destination IP Address</label>
+                        <input type="text" id="filterDstIp" placeholder="e.g. 10.0.1.5" style="background: rgba(20, 30, 45, 0.9); border: 1px solid rgba(0, 210, 255, 0.3); color: #fff; padding: 0.6rem; border-radius: 4px; width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #f0f0f0; font-weight: 500; margin-bottom: 0.5rem; display: block; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Severity Level</label>
+                        <select id="filterSeverity" style="background: rgba(20, 30, 45, 0.9); border: 1px solid rgba(0, 210, 255, 0.3); color: #fff; padding: 0.6rem; border-radius: 4px; width: 100%;">
+                            <option value="">All Severities</option>
+                            <option value="CRITICAL">CRITICAL</option>
+                            <option value="HIGH">HIGH</option>
+                            <option value="MEDIUM">MEDIUM</option>
+                            <option value="LOW">LOW</option>
+                            <option value="INFO">INFO</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #f0f0f0; font-weight: 500; margin-bottom: 0.5rem; display: block; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Log Source / Format</label>
+                        <select id="filterFormat" style="background: rgba(20, 30, 45, 0.9); border: 1px solid rgba(0, 210, 255, 0.3); color: #fff; padding: 0.6rem; border-radius: 4px; width: 100%;">
+                            <option value="">All Formats</option>
+                            <option value="evtx">Windows EVTX</option>
+                            <option value="auth_log">Linux Auth</option>
+                            <option value="apache">Apache/Nginx</option>
+                            <option value="firewall">Firewall</option>
+                            <option value="cloud_json">Cloud JSON</option>
+                            <option value="dns_log">DNS Log</option>
+                            <option value="docker_log">Docker Log</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #f0f0f0; font-weight: 500; margin-bottom: 0.5rem; display: block; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Event Type</label>
+                        <input type="text" id="filterEventType" placeholder="e.g. ssh_failed_login" style="background: rgba(20, 30, 45, 0.9); border: 1px solid rgba(0, 210, 255, 0.3); color: #fff; padding: 0.6rem; border-radius: 4px; width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #f0f0f0; font-weight: 500; margin-bottom: 0.5rem; display: block; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Username</label>
+                        <input type="text" id="filterUser" placeholder="e.g. administrator" style="background: rgba(20, 30, 45, 0.9); border: 1px solid rgba(0, 210, 255, 0.3); color: #fff; padding: 0.6rem; border-radius: 4px; width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #f0f0f0; font-weight: 500; margin-bottom: 0.5rem; display: block; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Hostname</label>
+                        <input type="text" id="filterHostname" placeholder="e.g. web-server-01" style="background: rgba(20, 30, 45, 0.9); border: 1px solid rgba(0, 210, 255, 0.3); color: #fff; padding: 0.6rem; border-radius: 4px; width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #f0f0f0; font-weight: 500; margin-bottom: 0.5rem; display: block; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Keyword Search</label>
+                        <input type="text" id="filterKeyword" placeholder="e.g. command.exe" style="background: rgba(20, 30, 45, 0.9); border: 1px solid rgba(0, 210, 255, 0.3); color: #fff; padding: 0.6rem; border-radius: 4px; width: 100%;">
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="panel glass" style="grid-column: span 8; background: rgba(10, 15, 25, 0.95) !important; backdrop-filter: blur(20px) !important; border: 1px solid rgba(0, 210, 255, 0.4) !important;">
+                <div class="panel-title" style="text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);">
+                    Filtered Forensic Events
+                    <span id="resultCount" style="font-size: 0.8rem; background: var(--primary); padding: 2px 8px; border-radius: 10px; color: #000; font-weight: 600;">0 Results</span>
+                </div>
+                <div class="table-container" style="max-height: 700px; overflow-y: auto; position: relative;">
+                    <table style="position: relative;">
+                        <thead style="position: sticky; top: 0; z-index: 10; background: rgba(10, 15, 25, 0.98); backdrop-filter: blur(15px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);">
+                            <tr>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Timestamp (UTC)</th>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Source</th>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Severity</th>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Type</th>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Src IP</th>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Dst IP</th>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">User</th>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Hostname</th>
+                                <th style="color: #ffffff; font-weight: 600; border-bottom: 2px solid rgba(0, 210, 255, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Preview</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queryResultsBody">
+                            <tr><td colspan="9" style="text-align:center; padding: 3rem; opacity: 0.7; color: #e0e0e0; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">Use the filters to find specific events.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        const canvas = document.getElementById('bg-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f0f0f);
+        scene.fog = new THREE.FogExp2(0x111111, 0.018);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
+        camera.position.set(0, 8, 45);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        renderer.toneMappingExposure = 0.9;
+
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.2, 0.4, 0.15);
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+
+        const coreGroup = new THREE.Group();
+        scene.add(coreGroup);
+
+        const neonMat = new THREE.LineBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.95 });
+        const ghostMat = new THREE.LineBasicMaterial({ color: 0x4ddbff, transparent: true, opacity: 0.35 });
+        const accentMat = new THREE.LineBasicMaterial({ color: 0x6eb5ff, transparent: true, opacity: 0.75 });
+        const dimMat = new THREE.LineBasicMaterial({ color: 0x3a9fff, transparent: true, opacity: 0.55 });
+
+        function addWireBox(w, h, d, x, y, z, material, rx = 0, ry = 0, rz = 0) {
+            const geometry = new THREE.BoxGeometry(w, h, d);
+            const edges = new THREE.EdgesGeometry(geometry);
+            const wire = new THREE.LineSegments(edges, material);
+            wire.position.set(x, y, z);
+            wire.rotation.set(rx, ry, rz);
+            coreGroup.add(wire);
+            return wire;
+        }
+
+        const mainPillarW = 5.4, mainPillarH = 27, mainPillarD = 5.4;
+        addWireBox(mainPillarW, mainPillarH, mainPillarD, 0, 0, 0, neonMat);
+        addWireBox(mainPillarW + 1.1, mainPillarH - 2, mainPillarD + 1.1, 0, 0.4, 0, ghostMat);
+
+        for (let i = -11; i <= 11; i += 3.8) {
+            if (Math.abs(i) < 1.5) continue;
+            const mat = (i % 8 === 0) ? accentMat : dimMat;
+            addWireBox(1.1, 1.1, 1.1, 0, i, 3.6, mat);
+            addWireBox(1.1, 1.1, 1.1, 0, i, -3.6, mat);
+            addWireBox(1.1, 1.1, 1.1, 3.6, i, 0, mat);
+            addWireBox(1.1, 1.1, 1.1, -3.6, i, 0, mat);
+        }
+
+        const ringGroup = new THREE.Group();
+        coreGroup.add(ringGroup);
+
+        function createRing(radius, colorHex, opacityVal, tiltX = 0, tiltZ = 0) {
+            const curve = new THREE.EllipseCurve(0, 0, radius, radius, 0, 2 * Math.PI);
+            const points = curve.getPoints(110);
+            const geometry = new THREE.BufferGeometry().setFromPoints(points.map(p => new THREE.Vector3(p.x, 0, p.y)));
+            const ring = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: opacityVal }));
+            ring.rotation.x = tiltX;
+            ring.rotation.z = tiltZ;
+            ringGroup.add(ring);
+            return ring;
+        }
+
+        createRing(12.2, 0x00d2ff, 0.70, 0, 0);
+        createRing(16.8, 0x3a9fff, 0.60, Math.PI / 3.6, 0);
+        createRing(9.8, 0x6eb5ff, 0.65, Math.PI / 2.3, Math.PI / 4.5);
+        createRing(19.5, 0x4ddbff, 0.50, Math.PI / 1.85, Math.PI / 3);
+        createRing(7.4, 0x7ec8ff, 0.68, Math.PI / 4.2, Math.PI / 1.7);
+
+        function addSmallRing(r, yOff, color, opacity, rotX, rotZ) {
+            const curve = new THREE.EllipseCurve(0, 0, r, r);
+            const pts = curve.getPoints(75);
+            const geom = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p.x, 0, p.y)));
+            const ring = new THREE.Line(geom, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+            ring.position.y = yOff;
+            ring.rotation.x = rotX;
+            ring.rotation.z = rotZ;
+            ringGroup.add(ring);
+        }
+
+        addSmallRing(8.9, 7.2, 0x00d2ff, 0.60, Math.PI / 2, 0);
+        addSmallRing(8.9, -6.1, 0x00d2ff, 0.60, Math.PI / 2, Math.PI / 2);
+        addSmallRing(5.4, 1.9, 0x6eb5ff, 0.65, Math.PI / 1.4, 0.6);
+        addSmallRing(5.4, -2.6, 0x6eb5ff, 0.65, Math.PI / 1.4, -0.6);
+
+        const debrisGroup = new THREE.Group();
+        coreGroup.add(debrisGroup);
+        const floatingPieces = [];
+        const debrisMat1 = new THREE.LineBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.60 });
+        const debrisMat2 = new THREE.LineBasicMaterial({ color: 0x3a9fff, transparent: true, opacity: 0.45 });
+        const debrisMat3 = new THREE.LineBasicMaterial({ color: 0x6eb5ff, transparent: true, opacity: 0.52 });
+
+        for (let i = 0; i < 120; i++) {
+            const size = Math.random() * 1.6 + 0.4;
+            let geo;
+            const rand = Math.random();
+            if (rand < 0.5) geo = new THREE.BoxGeometry(size, size * (0.6 + Math.random() * 0.7), size);
+            else if (rand < 0.75) geo = new THREE.TetrahedronGeometry(size * 0.85);
+            else geo = new THREE.IcosahedronGeometry(size * 0.75, 0);
+            const edges = new THREE.EdgesGeometry(geo);
+            const mat = Math.random() > 0.65 ? debrisMat1 : (Math.random() > 0.4 ? debrisMat3 : debrisMat2);
+            const obj = new THREE.LineSegments(edges, mat);
+            const radius = Math.random() * 65 + 20;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            obj.position.set(
+                Math.sin(phi) * Math.cos(theta) * radius,
+                Math.cos(phi) * radius * 0.85 + (Math.random() - 0.5) * 25,
+                Math.sin(phi) * Math.sin(theta) * radius
+            );
+            obj.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+            debrisGroup.add(obj);
+            floatingPieces.push({
+                obj: obj,
+                speed: 0.0018 + Math.random() * 0.0035,
+                axis: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+                originalPos: obj.position.clone(),
+                floatOffset: Math.random() * Math.PI * 2,
+                floatSpeed: 0.25 + Math.random() * 0.45
+            });
+        }
+
+        for (let i = 0; i < 11; i++) {
+            const angle = (i / 11) * Math.PI * 2;
+            const r = 38;
+            const x = Math.cos(angle) * r;
+            const z = Math.sin(angle) * r;
+            const h = 9 + Math.sin(angle * 2.5) * 3.5;
+            const mat = i % 2 === 0 ? accentMat : ghostMat;
+            addWireBox(1.25, h, 1.25, x, -2.5 + h / 2, z, mat);
+        }
+
+        const spiralGroup = new THREE.Group();
+        coreGroup.add(spiralGroup);
+        const seg = 150, turns = 2.7, rSpiral = 13.8;
+        for (let s = 0; s < 3; s++) {
+            const points = [];
+            const offset = (s / 3) * Math.PI * 2;
+            for (let i = 0; i <= seg; i++) {
+                const t = i / seg;
+                const a = t * Math.PI * 2 * turns + offset;
+                const x = Math.cos(a) * rSpiral * (1 - t * 0.28);
+                const z = Math.sin(a) * rSpiral * (1 - t * 0.28);
+                const y = -9 + t * 19;
+                points.push(new THREE.Vector3(x, y, z));
+            }
+            const line = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(points),
+                new THREE.LineBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.45 })
+            );
+            spiralGroup.add(line);
+        }
+
+        const radialGroup = new THREE.Group();
+        coreGroup.add(radialGroup);
+        for (let i = 0; i < 48; i++) {
+            const a = (i / 48) * Math.PI * 2;
+            const dir = new THREE.Vector3(Math.cos(a), Math.sin(a) * 0.4, Math.sin(a));
+            dir.normalize();
+            const len = 11.5 + Math.sin(a * 2) * 2.8;
+            const points = [dir.clone().multiplyScalar(4), dir.clone().multiplyScalar(len)];
+            const line = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(points),
+                new THREE.LineBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.28 })
+            );
+            radialGroup.add(line);
+        }
+
+        const outerGroup = new THREE.Group();
+        scene.add(outerGroup);
+        const outerSize = 52;
+        const outerBox = new THREE.BoxGeometry(outerSize, outerSize, outerSize);
+        const outerEdges = new THREE.EdgesGeometry(outerBox);
+        const outerWire = new THREE.LineSegments(outerEdges, new THREE.LineBasicMaterial({
+            color: 0x5599cc,
+            transparent: true,
+            opacity: 0.07
+        }));
+        outerGroup.add(outerWire);
+
+        const particleCount = 1200;
+        const pGeo = new THREE.BufferGeometry();
+        const pPos = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            const rad = Math.random() * 80 + 20;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            pPos[i*3] = Math.sin(phi) * Math.cos(theta) * rad;
+            pPos[i*3+1] = Math.sin(phi) * Math.sin(theta) * rad * 0.85;
+            pPos[i*3+2] = Math.cos(phi) * rad;
+        }
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
+            color: 0x4ddbff,
+            size: 0.15,
+            transparent: true,
+            opacity: 0.65,
+            blending: THREE.AdditiveBlending
+        }));
+        scene.add(particles);
+
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.009;
+
+            coreGroup.rotation.y = time * 0.11 + Math.sin(time * 0.09) * 0.12;
+            coreGroup.rotation.x = Math.sin(time * 0.13) * 0.035;
+            coreGroup.rotation.z = Math.sin(time * 0.17) * 0.025;
+            ringGroup.rotation.y = time * 0.065;
+            ringGroup.rotation.x = Math.sin(time * 0.19) * 0.055;
+            spiralGroup.rotation.y = -time * 0.085;
+            radialGroup.rotation.z = time * 0.018;
+            outerGroup.rotation.y = time * 0.015;
+
+            floatingPieces.forEach(p => {
+                p.obj.rotateOnWorldAxis(p.axis, p.speed);
+                const bob = Math.sin(time * p.floatSpeed + p.floatOffset) * 0.06;
+                p.obj.position.y = p.originalPos.y + bob;
+            });
+
+            particles.rotation.y = time * 0.004;
+            camera.position.x = Math.sin(time * 0.04) * 2.2;
+            camera.position.y = 8 + Math.sin(time * 0.11) * 1.2;
+            camera.lookAt(0, 0, 0);
+
+            composer.render();
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+    <script>
+        const caseId = "{{ case.case_id }}";
+        
+        document.getElementById('queryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = this.querySelector('button[type="submit"]');
+            btn.innerText = 'Searching...';
+            btn.disabled = true;
+
+            const filters = {
+                src_ip: document.getElementById('filterIp').value,
+                dst_ip: document.getElementById('filterDstIp').value,
+                severity: document.getElementById('filterSeverity').value,
+                log_format: document.getElementById('filterFormat').value,
+                event_type: document.getElementById('filterEventType').value,
+                user: document.getElementById('filterUser').value,
+                hostname: document.getElementById('filterHostname').value,
+                keyword: document.getElementById('filterKeyword').value,
+                limit: 500
+            };
+
+            fetch('/api/query', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ case_id: caseId, filters: filters })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerText = 'Apply Query';
+                btn.disabled = false;
+                renderResults(data.events);
+            })
+            .catch(err => {
+                btn.innerText = 'Apply Query';
+                btn.disabled = false;
+                alert('Search failed: ' + err);
+            });
+        });
+
+        function renderResults(events) {
+            const tbody = document.getElementById('queryResultsBody');
+            const countLabel = document.getElementById('resultCount');
+            tbody.innerHTML = '';
+            countLabel.innerText = `${events.length} Results`;
+
+            if (events.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 3rem; color: #e0e0e0; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);">No events found matching your criteria.</td></tr>';
+                return;
+            }
+
+            events.forEach(event => {
+                const row = document.createElement('tr');
+                const sevClass = `badge-${event.severity.toLowerCase()}`;
+                
+                row.innerHTML = `
+                    <td style="font-family: monospace; white-space: nowrap; font-size: 0.85rem; color: #f5f5f5; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);">${event.timestamp.replace('T', ' ').substring(0, 19)}</td>
+                    <td><span class="badge" style="background: rgba(0, 210, 255, 0.2); font-size: 0.75rem; color: #e8e8e8; border: 1px solid rgba(0, 210, 255, 0.3);">${event.log_format}</span></td>
+                    <td><span class="badge ${sevClass}" style="font-size: 0.75rem;">${event.severity}</span></td>
+                    <td style="font-size: 0.8rem; color: #e8e8e8; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);">${event.event_type}</td>
+                    <td style="font-family: monospace; font-size: 0.8rem; color: #4dd0ff; font-weight: 500; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);">${event.src_ip || '<span style="color: #999;">-</span>'}</td>
+                    <td style="font-family: monospace; font-size: 0.8rem; color: #ff8a8a; font-weight: 500; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);">${event.dst_ip || '<span style="color: #999;">-</span>'}</td>
+                    <td style="font-size: 0.8rem; color: #d8d8ff; font-weight: 500; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);">${event.user || '<span style="color: #999;">-</span>'}</td>
+                    <td style="font-size: 0.8rem; color: #ffd699; font-weight: 500; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);">${event.hostname || '<span style="color: #999;">-</span>'}</td>
+                    <td style="font-size: 0.75rem; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d0d0d0; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);">
+                        ${event.raw_line}
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function resetQuery() {
+            renderResults([]);
+        }
+
+        // Auto-run query on load
+        document.getElementById('queryForm').dispatchEvent(new Event('submit'));
+    </script>
+</body>
+</html>

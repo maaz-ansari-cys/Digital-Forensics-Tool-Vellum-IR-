@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>VellumIR Forensic Report | {{ case.case_name }}</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 40px; }
+        .header { text-align: center; border-bottom: 2px solid #0056b3; padding-bottom: 20px; margin-bottom: 40px; }
+        .logo { font-size: 24px; font-weight: bold; color: #0056b3; }
+        h1 { color: #0056b3; font-size: 28px; }
+        h2 { border-left: 5px solid #0056b3; padding-left: 15px; margin-top: 40px; background: #f8f9fa; padding-top: 10px; padding-bottom: 10px; }
+        .metadata { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: #f0f4f8; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+        .stat-box { display: flex; justify-content: space-around; text-align: center; margin-bottom: 30px; border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; }
+        .stat-item { flex: 1; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #0056b3; }
+        .stat-label { font-size: 0.8rem; color: #666; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+        th, td { border: 1px solid #dee2e6; padding: 10px; text-align: left; }
+        th { background-color: #0056b3; color: white; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase; color: white; }
+        .badge-critical { background-color: #dc3545; }
+        .badge-high { background-color: #fd7e14; }
+        .badge-medium { background-color: #ffc107; color: #212529; }
+        .badge-low { background-color: #0dcaf0; }
+        .badge-info { background-color: #6c757d; }
+        .stage-chain { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
+        .stage-box { padding: 5px 10px; border: 1px solid #ccc; border-radius: 4px; background: #eee; }
+        .arrow { font-weight: bold; color: #0056b3; }
+        .raw-line { font-family: 'Courier New', Courier, monospace; font-size: 11px; background: #f1f1f1; padding: 5px; border-radius: 3px; display: block; overflow-x: auto; max-width: 100%; white-space: pre-wrap; }
+        .footer { text-align: center; margin-top: 60px; font-size: 12px; color: #999; border-top: 1px solid #eee; padding-top: 20px; }
+        @media print { body { padding: 0; } .header { margin-bottom: 20px; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">VELLUM IR</div>
+        <h1>Digital Forensics & Incident Response Report</h1>
+        <p>Confidential Investigation Asset</p>
+    </div>
+
+    <h2>1. Executive Summary</h2>
+    <div class="metadata">
+        <div>
+            <strong>Case Name:</strong> {{ case.case_name }}<br>
+            <strong>Case ID:</strong> {{ case.case_id }}<br>
+            <strong>Status:</strong> {{ case.status.upper() }}
+        </div>
+        <div>
+            <strong>Analyst:</strong> {{ case.analyst_name }}<br>
+            <strong>Date Generated:</strong> {{ now }}<br>
+            <strong>Incident Description:</strong> {{ case.description or 'No description provided.' }}
+        </div>
+    </div>
+
+    {% if summary and summary.summary_text %}
+    <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #0056b3; margin: 20px 0; border-radius: 4px;">
+        <h3 style="margin-top: 0; color: #0056b3;">Key Findings</h3>
+        <p style="line-height: 1.8;">{{ summary.summary_text }}</p>
+    </div>
+    {% endif %}
+
+    <div class="stat-box">
+        <div class="stat-item">
+            <div class="stat-value">{{ events|length }}</div>
+            <div class="stat-label">Total Events</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">{{ alerts|length }}</div>
+            <div class="stat-label">Alerts Fired</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">{{ sessions|length }}</div>
+            <div class="stat-label">Attacker Sessions</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">{{ iocs|length }}</div>
+            <div class="stat-label">Critical IOCs</div>
+        </div>
+    </div>
+
+    <h2>2. Evidence Inventory & Integrity</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Filename</th>
+                <th>Log Format</th>
+                <th>Size (Bytes)</th>
+                <th>SHA-256 Hash</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for file in evidence[:10] %}
+            <tr>
+                <td>{{ file.filename }}</td>
+                <td>{{ file.log_format }}</td>
+                <td>{{ file.file_size }}</td>
+                <td><code style="font-size: 10px;">{{ file.sha256_hash }}</code></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if evidence|length > 10 %}
+    <p style="font-style: italic; color: #666;">Showing 10 most recent files. Total evidence files: {{ evidence|length }}</p>
+    {% endif %}
+
+    <h2>3. Detected Incidents (Alerts)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp (UTC)</th>
+                <th>Severity</th>
+                <th>Rule Name</th>
+                <th>MITRE</th>
+                <th>Source IP</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for alert in alerts[:10] %}
+            <tr>
+                <td>{{ alert.timestamp[:19] }}</td>
+                <td><span class="badge badge-{{ alert.severity.lower() }}">{{ alert.severity }}</span></td>
+                <td>{{ alert.rule_name }}</td>
+                <td>{{ alert.mitre_technique }}</td>
+                <td>{{ alert.src_ip or '-' }}</td>
+                <td>{{ alert.description }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if alerts|length > 10 %}
+    <p style="font-style: italic; color: #666;">Showing 10 most critical alerts. Total alerts: {{ alerts|length }}</p>
+    {% endif %}
+
+    <h2>4. Attacker Session & Kill-Chain Correlation</h2>
+    {% if sessions %}
+        {% for session in sessions[:10] %}
+        <div style="border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 8px;">
+            <div style="display:flex; justify-content: space-between; margin-bottom: 10px;">
+                <strong>Source: {{ session.src_ip }}</strong>
+                <span class="badge badge-{{ session.overall_severity.lower() }}">Session Severity: {{ session.overall_severity }}</span>
+            </div>
+            <div class="stage-chain">
+                <strong>Timeline:</strong> {{ session.start_time[:16] }} - {{ session.end_time[11:16] }} ({{ session.event_count }} events)
+            </div>
+            <div class="stage-chain">
+                <strong>Stages:</strong>
+                {% for stage in session.stages %}
+                    <span class="stage-box">{{ stage }}</span>
+                    {% if not loop.last %}<span class="arrow">→</span>{% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        {% if sessions|length > 10 %}
+        <p style="font-style: italic; color: #666;">Showing 10 most significant sessions. Total sessions: {{ sessions|length }}</p>
+        {% endif %}
+    {% else %}
+        <p>No correlated attacker sessions identified.</p>
+    {% endif %}
+
+    <h2>5. Indicators of Compromise (IOCs)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Value</th>
+                <th>Context</th>
+                <th>Severity</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ioc in iocs[:10] %}
+            <tr>
+                <td>{{ ioc.ioc_type }}</td>
+                <td><code>{{ ioc.value }}</code></td>
+                <td>{{ ioc.context }}</td>
+                <td><span class="badge badge-{{ ioc.severity.lower() }}">{{ ioc.severity }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if iocs|length > 10 %}
+    <p style="font-style: italic; color: #666;">Showing 10 most critical IOCs. Total IOCs: {{ iocs|length }}</p>
+    {% endif %}
+
+    <h2>6. Remediation Recommendations</h2>
+    {% if recommendations %}
+    <p style="background: #fff3cd; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0; border-radius: 4px;">
+        <strong>⚠️ Important:</strong> Review all recommendations carefully before implementation. Automated actions are flagged but require manual approval.
+    </p>
+    <table>
+        <thead>
+            <tr>
+                <th>Priority</th>
+                <th>Category</th>
+                <th>Action</th>
+                <th>Rationale</th>
+                <th>Auto</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rec in recommendations[:10] %}
+            <tr>
+                <td><span class="badge badge-{{ rec.priority.lower() }}">{{ rec.priority }}</span></td>
+                <td>{{ rec.category }}</td>
+                <td><strong>{{ rec.action }}</strong></td>
+                <td>{{ rec.rationale }}</td>
+                <td>{% if rec.automated %}✓{% else %}✗{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if recommendations|length > 10 %}
+    <p style="font-style: italic; color: #666;">Showing 10 highest priority recommendations. Total recommendations: {{ recommendations|length }}</p>
+    {% endif %}
+    {% else %}
+    <p>No specific recommendations generated.</p>
+    {% endif %}
+
+    <h2>7. Investigation Timeline (Chronological)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Format</th>
+                <th>User</th>
+                <th>Type</th>
+                <th>Raw Log Artifact</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for event in events[:10] %}
+            <tr>
+                <td>{{ event.timestamp[11:19] }}</td>
+                <td>{{ event.log_format }}</td>
+                <td>{{ event.user or '-' }}</td>
+                <td>{{ event.event_type }}</td>
+                <td><code class="raw-line">{{ event.raw_line[:150] }}{% if event.raw_line|length > 150 %}...{% endif %}</code></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if events|length > 10 %}
+    <p style="font-style: italic; color: #666;">Showing 10 most recent events. Full log contains {{ events|length }} total forensic events.</p>
+    {% endif %}
+
+    <div class="footer">
+        <p><strong>VellumIR by Maaz Ansari</strong></p>
+        <p>VellumIR - Forensic Intelligence Platform</p>
+        <p>&copy; 2026 CYC303 Digital Forensics Project. This report is for investigative purposes only.</p>
+    </div>
+</body>
+</html>
